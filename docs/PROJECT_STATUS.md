@@ -1,7 +1,7 @@
 # Proje İlerleme Durumu
 
 **Proje:** Görev ve Proje Yönetim Sistemi API Geliştirme Projesi  
-**Mevcut aşama:** Aşama 04.2.1 — CRUD ve HTTP test revizyonu (tamamlandı).
+**Mevcut aşama:** Aşama 05.3 — Middleware son doğrulaması ve Git commit'i (tamamlandı).
 
 ## Tamamlanan aşamalar
 
@@ -61,6 +61,38 @@
 - Service testleri sabit UUID/tarih sıralaması, UUID yeniden üretim sınırı ve deterministik PATCH zaman güncellemesiyle genişletildi. HTTP testleri kalıcılık, beş endpointte query reddi, rename hatası, beklenmeyen hata ve veri bütünlüğünü kapsıyor.
 - `npm test`: 25/25 başarılı (9 veri yönetimi, 11 servis, 5 HTTP testi). İlgili `node --check` kontrolleri başarılı; gerçek `data/tasks.json` `[]` olarak kaldı.
 
+## Aşama 05.1 — Logger Middleware
+
+- Logger middleware'i JSON parser ve router'lardan önce bağlandı; UTC ISO zaman damgası, HTTP metodu ve query'siz gerçek istek yolu kaydediliyor. Gövde ve hassas başlıklar loglanmıyor; kontrol karakterleri güvenli biçimde kaçırılıyor.
+- İzole logger enjeksiyonu ile başarılı, hatalı, tanımsız rota ve bozuk JSON istekleri doğrulandı. Mevcut CRUD yanıtları ve durum kodları korunuyor.
+- Aşama 04.3 CRUD commit'i `eb9ab646f1e1c13ee955a73b9929500b4c4b2b5e` ile tamamlandı. `npm test`: 27/27 başarılı (önceki 25 + 2 logger testi). `node --check` başarılı; gerçek `data/tasks.json` `[]` kaldı.
+
+## Aşama 05.2 — Merkezi Hata Yönetimi
+
+- Dört parametreli `errorHandler` middleware'i en sona bağlandı. TaskServiceError kodları güvenli biçimde `VALIDATION_ERROR`, `INVALID_ID`, `TASK_NOT_FOUND` ve `INTERNAL_ERROR` yanıtlarına eşleniyor; bilinmeyen/falsy/prototip hata değerleri güvenli 500 üretiyor.
+- Bozuk JSON, 100 KB üstü gövde, desteklenmeyen medya türü, tanımsız rota ve desteklenmeyen metot için ortak hata sözleşmesi uygulandı. `res.headersSent` durumunda hata akışı Express'e bırakılıyor.
+- Controller'daki geçici hata eşleştirmesi kaldırıldı; async hatalar merkezi middleware'e iletiliyor. Logger sırası ve CRUD davranışı korundu.
+- Gerçek HTTP hata testleri ve logger kontrolleri genişletildi. `npm test`: 29/29 başarılı (önceki 27 test korundu). `node --check` başarılı; gerçek `data/tasks.json` `[]` kaldı.
+
+## Aşama 05.2.1 — Merkezi Hata Yönetimi Son Revizyonu
+
+- Medya türü ve JSON parser kontrolleri gerçek POST `/tasks` ve PATCH `/:id` rotalarıyla sınırlandı; tanımsız mutation rotaları medya veya bozuk JSON gövdesinden bağımsız olarak `404 ROUTE_NOT_FOUND` döndürüyor.
+- AppError yalnızca izin verilen uygulama kodlarıyla eşleniyor. Error olmayan fırlatılar controller sınırında güvenli Error'a çevriliyor; TaskServiceError ve parser hata eşleştirmeleri korunuyor.
+- HTTP testleri Error, String, null, undefined, route/router ve prototip kod değerlerini gerçek `getAllTasks` hataları olarak doğruluyor; charset, bozuk JSON, büyük gövde, geçersiz PATCH ve veri bütünlüğü kapsamı tamamlandı.
+- `npm test`: 31/31 başarılı; önceki 29 test korundu. İlgili `node --check` kontrolleri başarılı; gerçek `data/tasks.json` `[]` kaldı.
+
+## Aşama 05.2.2 — Routing ve HTTP testlerinin son düzeltmesi
+
+- Medya türü kontrolü ve 100 KB JSON parser'ı task router içindeki gerçek POST `/` ve PATCH `/:id` rotalarına taşındı. Logger, not-found ve merkezi hata middleware sırası korundu; tanımsız rotalar parser/medya kontrolünden etkilenmiyor.
+- Beklenmeyen service testleri `getAllTasks` çağrısını ve tek çağrı sayısını doğruluyor; Error, falsy/string, route/router, prototip kodları, bilinmeyen TaskServiceError ve AppError değerleri güvenli 500 yanıtıyla test edildi.
+- `POST /tasks`, `/tasks/`, büyük/küçük harfli yol, geçerli/geçersiz PATCH, tam liste response'ları ve content encoding kontrolleri tamamlandı. `npm test`: 30/30 başarılı; gerçek `data/tasks.json` `[]` kaldı.
+
+## Aşama 05.3 — Middleware son doğrulaması ve Git commit'i
+
+- Boş/dolu liste yanıtları, tam depolama hata JSON'u, slash/case duyarsız CRUD yolları, geçerli/geçersiz PATCH kimlikleri ve `Content-Encoding` hatası test edildi.
+- `npm test`: 32/32 başarılı; önceki test kapsamı korundu. `taskRoutes.test.js` için `node --check` başarılı; gerçek `data/tasks.json` `[]` kaldı.
+- Logger ve merkezi hata middleware'i için beşinci commit hazırlığı tamamlandı; commit doğrulaması bu aşamanın sonunda yapılacaktır.
+
 ## Aşama 02 doğrulamaları ve sınırlar
 
 - Gerçek `GET http://127.0.0.1:3000/tasks`: `200`, application/json, geçici mesaj ve `implemented: false`; X-Powered-By başlığı yok. Bu yanıt gerçek görev listesi değildir; Aşama 04'te değiştirilecektir.
@@ -72,12 +104,11 @@
 
 ## Bekleyen işler
 
-- Aşama 05: Güvenli merkezi hata eşleştirmesi; yalnızca tanımlı service hata türleri/kodlarının kabul edilmesi ve beklenmeyen hatanın gerçekten `getAllTasks` üzerinden fırlatıldığını doğrulayan test.
-- Aşama 05/06: Tam liste response kontrolleri, geçerli görev kimliğiyle query reddi ve geçersiz PATCH HTTP testlerinin tamamlanması.
-- Logger, kapsamlı validation, gelişmiş listeleme ve raporlama ilgili aşamalarda geliştirilecek.
+- Aşama 06: Kapsamlı alan validation middleware'i ve kalan ayrıntılı HTTP validation kontrolleri.
+- Gelişmiş listeleme, arama, sayfalama ve raporlama ilgili aşamalarda geliştirilecek.
 - Sonraki özelliklerin çalışma zamanı testleri, Postman testleri, ekran görüntüleri, nihai dokümantasyon ve GitHub teslimi.
-- Aşama 04.1, 04.2 ve 04.2.1 değişiklikleri bu aşamanın CRUD commit'iyle kaydedilecek; yerel paylaşım yapılandırması Git dışında tutulacak.
+- Aşama 04.1, 04.2 ve 04.2.1 değişiklikleri CRUD commit'iyle kaydedildi; Aşama 05.3 değişiklikleri commit edilmek üzere hazırlandı. Yerel paylaşım yapılandırması Git dışında tutuluyor.
 
-**Sıradaki aşama:** Aşama 05 — Middleware ve merkezi hata yönetimi. Henüz başlanmadı.
+**Sıradaki aşama:** Aşama 06 — Kapsamlı HTTP validation. Henüz başlanmadı.
 
-Bu kayıt veri yönetimi ve CRUD endpointlerinin tamamlanan durumunu bildirir; Postman kanıtları, merkezi hata middleware'i ve gelişmiş özellikler henüz tamamlanmamıştır. Yerel paylaşım yapılandırması proje kurallarından ayrılmış ve Git dışında bırakılmıştır; kişisel paylaşım yolu bu belgede tutulmaz.
+Bu kayıt veri yönetimi, CRUD, logger ve merkezi hata yönetiminin tamamlanan durumunu bildirir; Postman kanıtları, kapsamlı validation ve gelişmiş özellikler henüz tamamlanmamıştır. Yerel paylaşım yapılandırması proje kurallarından ayrılmış ve Git dışında bırakılmıştır; kişisel paylaşım yolu bu belgede tutulmaz.
