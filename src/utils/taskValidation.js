@@ -10,6 +10,11 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const TEXT_LIMITS = { title: [1, 200], description: [0, 5000], project: [1, 100], assignee: [0, 100] };
 
+// Service katmanı gibi HTTP dışı tüketiciler için ortak kimlik kuralı.
+export function isValidTaskId(id) {
+  return typeof id === 'string' && UUID_V4.test(id);
+}
+
 function isTimestamp(value) {
   if (!ISO_UTC.test(value)) return false;
   const time = new Date(value);
@@ -27,7 +32,7 @@ export function validateTask(task) {
   for (const field of TASK_FIELDS) {
     if (typeof task[field] !== 'string') throw new Error(`${field} String olmalıdır.`);
   }
-  if (!UUID_V4.test(task.id)) throw new Error('id geçerli bir UUID v4 olmalıdır.');
+  if (!isValidTaskId(task.id)) throw new Error('id geçerli bir UUID v4 olmalıdır.');
   for (const [field, [min, max]] of Object.entries(TEXT_LIMITS)) {
     const value = task[field];
     if (value !== value.trim() || value.length < min || value.length > max) {

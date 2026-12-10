@@ -1,7 +1,7 @@
 # Proje İlerleme Durumu
 
 **Proje:** Görev ve Proje Yönetim Sistemi API Geliştirme Projesi  
-**Mevcut aşama:** Aşama 03.3 — Aynı Mutasyon Kuyruğunda Hata Sonrası Toparlanma (tamamlandı).
+**Mevcut aşama:** Aşama 04.2.1 — CRUD ve HTTP test revizyonu (tamamlandı).
 
 ## Tamamlanan aşamalar
 
@@ -14,6 +14,7 @@
 | 02 — Backend altyapısı | npm init ile task-project-management-api oluşturuldu; tek doğrudan bağımlılık Express 5.3.0 kuruldu; .gitignore, package.json, package-lock.json, src/app.js, src/server.js ve src/routes/taskRoutes.js hazırlandı | Paket/lock ve ESM kontrolleri, üç dosyada node --check, dinleme açmadan app import, npm start ve npm run dev başlangıcı başarılı; npm audit sıfır açık bildirdi |
 | 02.2 — Backend commit'i | `d4cf385c903c93a139e811f26545f8f033dc8521` ile yedi altyapı dosyası kaydedildi | main üzerinde iki commit, temiz çalışma alanı; node_modules commit dışında, uzak depo ve push yok |
 | 03 — JSON veri yönetimi | Boş data/tasks.json, ortak kayıt doğrulaması, asenkron dosya erişimi ve tek süreçli mutasyon kuyruğu oluşturuldu; başlangıç veri kontrolü sunucuya bağlandı | 8 otomatik test geçti; 20 eşzamanlı işlemde kayıt kaybı olmadı; izole eksik/bozuk/geçersiz dosyalar başlangıcı engelledi; önceki HTTP yanıtı ve port çakışması korundu |
+| 03.4 — Veri yönetimi commit'i | `33b9d6f7ac2a4d0bf97d5edf40208cede2012d58`, `feat: implement JSON task storage and data integrity` ile yedi veri altyapısı dosyası kaydedildi | tasks.json boş dizi olarak doğrulandı; 9/9 veri yönetimi testi geçti; çalışma alanı temiz, uzak depo ve push yok |
 
 ## Aşama 03.2 — Hata senaryoları ve test düzeltmeleri
 
@@ -37,6 +38,29 @@
 - Ponytail Review: Must yok; Should olarak gerçek geçici dosya yazma hatasının izole Windows testinde üretilememesi kaydedildi; Nice yok. Verdict: Ship. Güç kesintisi ve çok süreçli erişim garantisi yoktur.
 - Gerçek data/tasks.json yalnızca `[]` içerir. Test amaçlı dosyalar işletim sisteminin geçici dizininde oluşturulup temizlendi. Sunucu test süreçleri kapatıldı.
 
+## Aşama 04.1 — Task Service ve CRUD iş mantığı
+
+- Express'ten bağımsız `taskService.js` oluşturuldu. Listeleme, UUID harf duyarsız detay, oluşturma, kısmi güncelleme ve fiziksel silme işlemleri ortak `taskStore` mutasyon kuyruğunu kullanır.
+- Girdi alanları trim edilir; sunucu alanları ve bilinmeyen alanlar reddedilir. Tam kayıt doğrulaması `taskValidation.js` üzerinden yeniden kullanılır. Geçersiz kimlik, bulunamayan görev, geçersiz girdi ve depolama hataları ayrı `TaskServiceError.code` değerleriyle ayrılır.
+- İzole geçici dosyalarla servis testleri eklendi; deterministik sıralama, POST/PATCH sınırları, UUID çakışmasında yeniden üretim, eşzamanlı güncelleme ve create/update/delete depolama hataları doğrulandı. Gerçek `data/tasks.json` değiştirilmedi.
+- Aşama 04.1.1 revizyonu: UUID çakışması istemci hatası olmaktan çıkarıldı; mutasyon kuyruğu içinde sınırlı yeniden üretim ve sınır aşımında `STORAGE_ERROR` uygulandı. Gereksiz ikinci `validateTask` çağrısı kaldırıldı.
+- `npm test`: 19/19 başarılı (9 veri yönetimi + 10 servis testi). Yeni ve değiştirilen JavaScript dosyalarında `node --check` başarılı.
+
+## Aşama 04.2 — Task Controller, Routing ve HTTP CRUD
+
+- `taskController.js` oluşturuldu; Task Service işlemleri HTTP yanıtlarına bağlandı. POST 201 + Location, liste/detay/PATCH 200 ve DELETE 204 yanıtları uygulandı.
+- `/tasks` router'ı gerçek POST, GET, GET/:id, PATCH/:id ve DELETE/:id yollarını kullanıyor. Desteklenmeyen query parametreleri `400 INVALID_QUERY` döndürüyor.
+- Service hata kodları controller'da `VALIDATION_ERROR`, `INVALID_ID`, `TASK_NOT_FOUND` ve `INTERNAL_ERROR` yanıtlarına eşlendi; teknik hata ayrıntıları dışarı sızdırılmıyor.
+- İzole geçici store ile gerçek 127.0.0.1 HTTP testleri eklendi. `npm test`: 22/22 başarılı (9 veri yönetimi, 10 servis, 3 HTTP testi). `node --check` kontrolleri başarılı. Gerçek `data/tasks.json` `[]` olarak kaldı.
+- `app.js` için servis enjeksiyonlu test factory eklendi; varsayılan uygulama ve `/tasks` bağlantısı korundu. Bozuk JSON, medya tipi/boyut ve merkezi hata middleware'i kapsamı sonraki aşamalara bırakıldı.
+
+## Aşama 04.2.1 — CRUD ve HTTP test revizyonu
+
+- Tüm CRUD endpointlerinde ortak query reddi uygulandı; service çağrısından önce `400 INVALID_QUERY` döndürülüyor ve reddedilen mutasyonlarda dosya değişmiyor.
+- Controller hata eşleştirmesi yalnızca tanımlı service kodlarını kabul ediyor; beklenmeyen hata değerleri güvenli `500 INTERNAL_ERROR` yanıtına çevriliyor. Teknik ayrıntılar yanıta eklenmiyor.
+- Service testleri sabit UUID/tarih sıralaması, UUID yeniden üretim sınırı ve deterministik PATCH zaman güncellemesiyle genişletildi. HTTP testleri kalıcılık, beş endpointte query reddi, rename hatası, beklenmeyen hata ve veri bütünlüğünü kapsıyor.
+- `npm test`: 25/25 başarılı (9 veri yönetimi, 11 servis, 5 HTTP testi). İlgili `node --check` kontrolleri başarılı; gerçek `data/tasks.json` `[]` olarak kaldı.
+
 ## Aşama 02 doğrulamaları ve sınırlar
 
 - Gerçek `GET http://127.0.0.1:3000/tasks`: `200`, application/json, geçici mesaj ve `implemented: false`; X-Powered-By başlığı yok. Bu yanıt gerçek görev listesi değildir; Aşama 04'te değiştirilecektir.
@@ -48,10 +72,12 @@
 
 ## Bekleyen işler
 
-- Gerçek CRUD, Logger, validation, merkezi hata yönetimi, gelişmiş listeleme ve raporlamanın ilgili aşamalarda geliştirilmesi.
+- Aşama 05: Güvenli merkezi hata eşleştirmesi; yalnızca tanımlı service hata türleri/kodlarının kabul edilmesi ve beklenmeyen hatanın gerçekten `getAllTasks` üzerinden fırlatıldığını doğrulayan test.
+- Aşama 05/06: Tam liste response kontrolleri, geçerli görev kimliğiyle query reddi ve geçersiz PATCH HTTP testlerinin tamamlanması.
+- Logger, kapsamlı validation, gelişmiş listeleme ve raporlama ilgili aşamalarda geliştirilecek.
 - Sonraki özelliklerin çalışma zamanı testleri, Postman testleri, ekran görüntüleri, nihai dokümantasyon ve GitHub teslimi.
-- Aşama 03.2 değişiklikleri henüz commit edilmedi; bu aşamada commit veya push yapılmadı.
+- Aşama 04.1, 04.2 ve 04.2.1 değişiklikleri bu aşamanın CRUD commit'iyle kaydedilecek; yerel paylaşım yapılandırması Git dışında tutulacak.
 
-**Sıradaki aşama:** Aşama 04 — Görev Yönetim Modülü. Henüz başlanmadı.
+**Sıradaki aşama:** Aşama 05 — Middleware ve merkezi hata yönetimi. Henüz başlanmadı.
 
-Bu kayıt veri yönetimi altyapısını ve gerçekleştirilen kontrolleri bildirir; gerçek görev endpointlerinin veya Postman testlerinin tamamlandığı anlamına gelmez. Teknik tasarım ayrıntıları ilgili belgelerde tutulur.
+Bu kayıt veri yönetimi ve CRUD endpointlerinin tamamlanan durumunu bildirir; Postman kanıtları, merkezi hata middleware'i ve gelişmiş özellikler henüz tamamlanmamıştır. Yerel paylaşım yapılandırması proje kurallarından ayrılmış ve Git dışında bırakılmıştır; kişisel paylaşım yolu bu belgede tutulmaz.

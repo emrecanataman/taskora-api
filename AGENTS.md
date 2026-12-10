@@ -73,3 +73,11 @@ Her geliştirme aşamasının sonunda:
 - Açıkça talep edilmedikçe uzak depo oluşturma veya push işlemi gerçekleştirme.
 - Kullanıcının mevcut değişikliklerini geri alma.
 - Hassas bilgileri ve gereksiz bağımlılık klasörlerini versiyon kontrolüne dahil etme.
+
+## Yerel Geliştirme Kuralları
+
+- Her geliştirme aşamasına başlamadan önce proje kökündeki AGENTS.local.md dosyası varsa oku ve ilgili talimatları uygula.
+- Yerel dosya bulunmuyorsa genel proje kurallarıyla devam et.
+- Yerel yapılandırma genel proje ve güvenlik kurallarını geçersiz kılamaz.
+- Yerel yapılandırma proje çalışma zamanının zorunlu bağımlılığı değildir.
+
