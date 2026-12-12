@@ -1,5 +1,5 @@
 {
-  "name": "task-project-management-api",
+  "name": "taskora-api",
   "version": "1.0.0",
   "description": "Görevleri, projeleri ve çalışan sorumluluklarını takip eden REST API.",
   "type": "module",

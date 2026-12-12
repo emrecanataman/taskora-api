@@ -15,7 +15,7 @@ export function createApp(service, { requestLogger = logger } = {}) {
 
 // Router içindeki yollar /tasks temel adresi altında çalışır.
   app.use('/tasks', createTaskRouter(createTaskController(service)));
-  app.use((request, response, next) => next(new AppError('ROUTE_NOT_FOUND', 404, 'Endpoint bulunamadı.')));
+  app.use((request, response, next) => next(new AppError('ROUTE_NOT_FOUND', 'Endpoint bulunamadı.')));
   app.use(errorHandler);
   return app;
 }

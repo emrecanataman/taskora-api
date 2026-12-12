@@ -7,7 +7,7 @@ import { AppError } from '../middleware/errorHandler.js';
 export function createTaskRouter(controller = createTaskController()) {
   const router = Router();
   const requireJson = (request, response, next) => {
-    if (!request.is('application/json')) return next(new AppError('UNSUPPORTED_MEDIA_TYPE', 415, 'Content-Type application/json olmalıdır.'));
+    if (!request.is('application/json')) return next(new AppError('UNSUPPORTED_MEDIA_TYPE', 'Content-Type application/json olmalıdır.'));
     next();
   };
   const parseJson = express.json({ limit: '100kb' });
@@ -19,7 +19,3 @@ export function createTaskRouter(controller = createTaskController()) {
   router.delete('/:id', controller.remove);
   return router;
 }
-
-const router = createTaskRouter();
-
-export default router;

@@ -67,7 +67,7 @@ test('kontrollü mutasyon depolama hatası 500 döner ve hedef dosyayı korur', 
 }, { rename: async () => { throw Object.assign(new Error('secret path'), { code: 'EIO' }); } }));
 
 test('beklenmeyen service değerleri gerçekten getAllTasks üzerinden güvenli 500 döner', async () => {
-  const values = [new Error('private error'), 'private string', null, undefined, 'route', 'router', { code: 'constructor' }, { code: 'toString' }, new TaskServiceError('UNKNOWN', 'private service'), new AppError('UNKNOWN_APP', 418, 'private app')];
+  const values = [new Error('private error'), 'private string', null, undefined, 'route', 'router', { code: 'constructor' }, { code: 'toString' }, new TaskServiceError('UNKNOWN', 'private service'), new AppError('UNKNOWN_APP', 'private app')];
   for (const value of values) {
     let calls = 0;
     await fixture(async ({ url }) => {

@@ -27,5 +27,5 @@ if (dataReady) app.listen(PORT, HOST, (error) => {
   }
 
   // Bu mesaj yalnızca HTTP sunucusu başarıyla dinlemeye başladığında yazılır.
-  console.log(`Görev ve Proje Yönetim Sistemi API çalışıyor: http://${HOST}:${PORT}`);
+  console.log(`Taskora API çalışıyor: http://${HOST}:${PORT}`);
 });

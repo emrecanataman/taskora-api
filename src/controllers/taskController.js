@@ -3,7 +3,7 @@ import { AppError } from '../middleware/errorHandler.js';
 
 function rejectQuery(req) {
   if (!req.query || Object.keys(req.query).length === 0) return false;
-  throw new AppError('INVALID_QUERY', 400, 'Sorgu parametreleri geçersiz.');
+  throw new AppError('INVALID_QUERY', 'Sorgu parametreleri geçersiz.');
 }
 
 function run(handler) {
@@ -42,6 +42,3 @@ export function createTaskController(service = createTaskService()) {
     }),
   };
 }
-
-const controller = createTaskController();
-export const { create, list, getById, update, remove } = controller;

@@ -128,6 +128,3 @@ export function createTaskService(store = taskStore, { idGenerator = randomUUID,
 
   return { getAllTasks, getTaskById, createTask, updateTask, deleteTask };
 }
-
-const defaultService = createTaskService();
-export const { getAllTasks, getTaskById, createTask, updateTask, deleteTask } = defaultService;

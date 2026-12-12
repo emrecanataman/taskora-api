@@ -13,7 +13,10 @@ const applicationErrors = new Map([
 ]);
 
 export class AppError extends Error {
-  constructor(code, status, message) { super(message); this.code = code; this.status = status; }
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
 }
 
 function responseFor(error) {
